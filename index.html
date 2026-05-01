@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Perceptron Web App</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            margin: 0;
+            padding: 0;
+            color: #333;
+        }
+
+        .container {
+            width: 400px;
+            margin: 80px auto;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            text-align: center;
+        }
+
+        h2 {
+            margin-bottom: 20px;
+            color: #444;
+        }
+
+        button {
+            padding: 10px 15px;
+            margin: 10px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+
+        .train-btn {
+            background-color: #4CAF50;
+            color: white;
+        }
+
+        .train-btn:hover {
+            background-color: #45a049;
+        }
+
+        .predict-btn {
+            background-color: #2196F3;
+            color: white;
+        }
+
+        .predict-btn:hover {
+            background-color: #1e88e5;
+        }
+
+        input {
+            width: 80px;
+            padding: 8px;
+            margin: 5px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            text-align: center;
+            font-size: 16px;
+        }
+
+        .result {
+            margin-top: 20px;
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .status {
+            margin-top: 10px;
+            font-size: 14px;
+            color: gray;
+        }
+
+        .success {
+            color: green;
+        }
+
+        .error {
+            color: red;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+    <h2>Perceptron Trainer</h2>
+
+    <button class="train-btn" onclick="train()">Train Model</button>
+
+    <div class="status" id="status">Model not trained</div>
+
+    <h3>Prediction</h3>
+
+    <input id="x1" type="number" placeholder="X1">
+    <input id="x2" type="number" placeholder="X2">
+
+    <br>
+
+    <button class="predict-btn" onclick="predict()">Predict</button>
+
+    <div class="result" id="result"></div>
+</div>
+
+<script>
+let weights = null;
+let bias = null;
+
+async function train() {
+    try {
+        const response = await fetch('http://127.0.0.1:5000/train', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                inputs: [[0,0],[0,1],[1,0],[1,1]],
+                labels: [0,0,0,1]
+            })
+        });
+
+        const data = await response.json();
+
+        weights = data.weights;
+        bias = data.bias;
+
+        document.getElementById("status").innerText = "Model trained successfully";
+        document.getElementById("status").className = "status success";
+
+    } catch (error) {
+        document.getElementById("status").innerText = "Training failed";
+        document.getElementById("status").className = "status error";
+        console.error(error);
+    }
+}
+
+async function predict() {
+    if (!weights || bias === null) {
+        alert("Train the model first!");
+        return;
+    }
+
+    let x1 = parseInt(document.getElementById("x1").value);
+    let x2 = parseInt(document.getElementById("x2").value);
+
+    if (isNaN(x1) || isNaN(x2)) {
+        alert("Enter valid inputs!");
+        return;
+    }
+
+    try {
+        const response = await fetch('http://127.0.0.1:5000/predict', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                weights: weights,
+                bias: bias,
+                input: [x1, x2]
+            })
+        });
+
+        const data = await response.json();
+
+        document.getElementById("result").innerText =
+            data.prediction === 1 ? "TRUE (1)" : "FALSE (0)";
+
+    } catch (error) {
+        console.error(error);
+    }
+}
+</script>
+
+</body>
+</html>
